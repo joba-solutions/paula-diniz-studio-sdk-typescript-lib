@@ -28,15 +28,28 @@ describe('resolveStudioHome', () => {
       rel: 'create-artwork',
       httpMethod: 'POST',
     });
+    expect(home.media).toMatchObject({
+      href: '/media/{id}',
+      rel: 'media',
+      httpMethod: 'GET',
+      templated: true,
+    });
+    expect(home.createMedia).toMatchObject({
+      href: '/media',
+      rel: 'create-media',
+      httpMethod: 'POST',
+    });
   });
 
-  it('advertises the five entry links in order', () => {
+  it('advertises the seven entry links in order', () => {
     expect(Object.keys(studioHomeDocument.links)).toEqual([
       'me',
       'categories',
       'artworks',
       'artwork',
       'create-artwork',
+      'media',
+      'create-media',
     ]);
   });
 
@@ -78,6 +91,31 @@ describe('resolveStudioHome', () => {
     };
 
     expect(() => resolveStudioHome(links)).toThrow('home document missing link "create-artwork"');
+  });
+
+  it('throws when the server drops the media link', () => {
+    const links = {
+      me: studioHomeDocument.links.me,
+      categories: studioHomeDocument.links.categories,
+      artworks: studioHomeDocument.links.artworks,
+      artwork: studioHomeDocument.links.artwork,
+      'create-artwork': studioHomeDocument.links['create-artwork'],
+    };
+
+    expect(() => resolveStudioHome(links)).toThrow('home document missing link "media"');
+  });
+
+  it('throws when the server drops the create-media link', () => {
+    const links = {
+      me: studioHomeDocument.links.me,
+      categories: studioHomeDocument.links.categories,
+      artworks: studioHomeDocument.links.artworks,
+      artwork: studioHomeDocument.links.artwork,
+      'create-artwork': studioHomeDocument.links['create-artwork'],
+      media: studioHomeDocument.links.media,
+    };
+
+    expect(() => resolveStudioHome(links)).toThrow('home document missing link "create-media"');
   });
 });
 

@@ -11,6 +11,7 @@ import { artworkSchema } from '../src/models.js';
 import artworkDocument from './fixtures/artwork.json' with { type: 'json' };
 import artworksDocument from './fixtures/artworks.json' with { type: 'json' };
 import categoriesDocument from './fixtures/categories.json' with { type: 'json' };
+import mediaDocument from './fixtures/media.json' with { type: 'json' };
 import studioHomeDocument from './fixtures/home.json' with { type: 'json' };
 
 afterEach(() => {
@@ -136,6 +137,36 @@ describe('follow', () => {
     expect(init.method).toBe('PATCH');
     expect(JSON.parse(init.body as string)).toEqual({ version: 2, year: null });
     expect((init.headers as Headers).get('Idempotency-Key')).toBe('update-1');
+  });
+
+  it('sends the create-media body and parses the created record', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(jsonResponse(mediaDocument, 201));
+    vi.stubGlobal('fetch', fetchMock);
+    const home = resolveStudioHome(studioHomeDocument.links);
+    const body = { fileHash: mediaDocument.fileHash, contentType: mediaDocument.contentType };
+
+    const created = await client().follow(home.createMedia, { body });
+
+    expect(created).toEqual(mediaDocument);
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe('https://api.studio.example.com/media');
+    expect(init.method).toBe('POST');
+    expect(JSON.parse(init.body as string)).toEqual(body);
+    const headers = init.headers as Headers;
+    expect(headers.get('Content-Type')).toBe('application/json');
+    expect(headers.get('Idempotency-Key')).toBeNull();
+  });
+
+  it('expands the templated media link and parses the status', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(jsonResponse(mediaDocument));
+    vi.stubGlobal('fetch', fetchMock);
+    const home = resolveStudioHome(studioHomeDocument.links);
+
+    const media = await client().follow(home.media, { params: { id: mediaDocument.id } });
+
+    expect(media).toEqual(mediaDocument);
+    const [url] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe(`https://api.studio.example.com/media/${mediaDocument.id}`);
   });
 
   it('rejects a home document that does not match the contract', async () => {
