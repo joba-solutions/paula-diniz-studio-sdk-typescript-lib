@@ -4,10 +4,12 @@ import {
   artworkCollectionSchema,
   artworkSchema,
   categoryCollectionSchema,
+  mediaSchema,
   meSchema,
   type Artwork,
   type ArtworkCollection,
   type CategoryCollection,
+  type Media,
   type Me,
 } from './models.js';
 
@@ -35,6 +37,8 @@ export interface StudioHome {
   artworks: Link<ArtworkCollection>;
   artwork: Link<Artwork>;
   createArtwork: Link<Artwork>;
+  media: Link<Media>;
+  createMedia: Link<Media>;
 }
 
 /** Requires every link the home promises, throwing at sign-in if the server dropped one. */
@@ -49,11 +53,17 @@ export function resolveStudioHome(links: Record<string, WireLink>): StudioHome {
   if (!artwork) throw new Error('home document missing link "artwork"');
   const createArtwork = links['create-artwork'];
   if (!createArtwork) throw new Error('home document missing link "create-artwork"');
+  const media = links.media;
+  if (!media) throw new Error('home document missing link "media"');
+  const createMedia = links['create-media'];
+  if (!createMedia) throw new Error('home document missing link "create-media"');
   return {
     me: { ...me, parse: (body) => meSchema.parse(body) },
     categories: { ...categories, parse: (body) => categoryCollectionSchema.parse(body) },
     artworks: { ...artworks, parse: (body) => artworkCollectionSchema.parse(body) },
     artwork: { ...artwork, parse: (body) => artworkSchema.parse(body) },
     createArtwork: { ...createArtwork, parse: (body) => artworkSchema.parse(body) },
+    media: { ...media, parse: (body) => mediaSchema.parse(body) },
+    createMedia: { ...createMedia, parse: (body) => mediaSchema.parse(body) },
   };
 }

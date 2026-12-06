@@ -1,0 +1,25 @@
+{
+  "id": "01JX8Z5K4M6Q2R7T9V1W3Y5A7M",
+  "fileHash": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
+  "contentType": "image/jpeg",
+  "status": "ready",
+  "width": 1600,
+  "height": 1200,
+  "dominantColor": "#3b4a2f",
+  "derivatives": [
+    {
+      "width": 800,
+      "format": "webp",
+      "key": "derivatives/01JX8Z5K4M6Q2R7T9V1W3Y5A7M/01JX8Z5K4M6Q2R7T9V1W3Y5A7N/800.webp"
+    }
+  ],
+  "createdAt": "2026-11-10T08:00:00Z",
+  "updatedAt": "2026-11-10T08:00:05Z",
+  "links": {
+    "self": {
+      "href": "/media/01JX8Z5K4M6Q2R7T9V1W3Y5A7M",
+      "rel": "self",
+      "httpMethod": "GET"
+    }
+  }
+}

@@ -212,3 +212,98 @@ export const artworkPatchSchema: z.ZodType<ArtworkPatch> = z.strictObject({
   version: z.number().int().min(1),
   published: z.boolean().optional(),
 });
+
+/** The processing state of a media upload. `uploaded` is not a state: the S3 event is the proof. */
+export type MediaStatus = 'pending' | 'processing' | 'ready' | 'failed';
+
+export const mediaStatusSchema: z.ZodType<MediaStatus> = z.enum([
+  'pending',
+  'processing',
+  'ready',
+  'failed',
+]);
+
+/** The content types the media API accepts; HEIC is converted before upload. */
+export type MediaContentType = 'image/jpeg' | 'image/png' | 'image/webp';
+
+export const mediaContentTypeSchema: z.ZodType<MediaContentType> = z.enum([
+  'image/jpeg',
+  'image/png',
+  'image/webp',
+]);
+
+/** The format of one processed rendition. */
+export type DerivativeFormat = 'avif' | 'webp' | 'jpeg';
+
+export const derivativeFormatSchema: z.ZodType<DerivativeFormat> = z.enum(['avif', 'webp', 'jpeg']);
+
+/** One processed rendition of a media original. The key is immutable per upload. */
+export interface MediaDerivative {
+  width: number;
+  format: DerivativeFormat;
+  key: string;
+}
+
+export const mediaDerivativeSchema: z.ZodType<MediaDerivative> = z.object({
+  width: z.number().int().positive(),
+  format: derivativeFormatSchema,
+  key: z.string(),
+});
+
+/** A presigned POST the client submits directly to S3: every signed field first, then the file. */
+export interface MediaUpload {
+  url: string;
+  fields: Record<string, string>;
+}
+
+export const mediaUploadSchema: z.ZodType<MediaUpload> = z.object({
+  url: z.string(),
+  fields: z.record(z.string(), z.string()),
+});
+
+/** A Studio media record, as the API returns it. Nulls are omitted on the wire. */
+export interface Media {
+  id: string;
+  fileHash: string;
+  contentType: MediaContentType;
+  status: MediaStatus;
+  width?: number | undefined;
+  height?: number | undefined;
+  dominantColor?: string | undefined;
+  derivatives: MediaDerivative[];
+  failureReason?: string | undefined;
+  upload?: MediaUpload | undefined;
+  createdAt: string;
+  updatedAt: string;
+  links: { self: Link<Media> };
+}
+
+export const mediaSchema: z.ZodType<Media> = z.object({
+  id: z.string(),
+  fileHash: z.string(),
+  contentType: mediaContentTypeSchema,
+  status: mediaStatusSchema,
+  width: z.number().int().positive().optional(),
+  height: z.number().int().positive().optional(),
+  dominantColor: z.string().optional(),
+  derivatives: z.array(mediaDerivativeSchema),
+  failureReason: z.string().optional(),
+  upload: mediaUploadSchema.optional(),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+  links: z.object({ self: linkSchema }),
+});
+
+/** The fields a caller may send on create; the server owns the id, upload id, and storage keys. */
+export interface CreateMedia {
+  fileHash: string;
+  contentType: MediaContentType;
+}
+
+/** SHA-256 of the file bytes the client will upload, after any HEIC conversion. */
+const mediaFileHashSchema = z.string().regex(/^[0-9a-f]{64}$/);
+
+export const createMediaSchema: z.ZodType<CreateMedia> = z.strictObject({
+  fileHash: mediaFileHashSchema,
+  contentType: mediaContentTypeSchema,
+});
