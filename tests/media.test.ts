@@ -1,13 +1,55 @@
 import { describe, expect, it } from 'vitest';
 import { ZodError } from 'zod';
 import { createMediaSchema, mediaSchema } from '../src/models.js';
+import narrowMediaDocument from './fixtures/media-narrow.json' with { type: 'json' };
 import mediaDocument from './fixtures/media.json' with { type: 'json' };
 
 const fileHash = '9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08';
 
 describe('mediaSchema', () => {
-  it('parses a ready media record with its derivative', () => {
+  it('parses a ready media record with every standard width and format', () => {
     expect(mediaSchema.parse(mediaDocument)).toEqual(mediaDocument);
+  });
+
+  it('parses each derivative with its measured height and format in width order', () => {
+    const derivatives = mediaSchema
+      .parse(mediaDocument)
+      .derivatives.map(({ width, height, format }) => [width, height, format]);
+
+    expect(derivatives).toEqual([
+      [400, 300, 'avif'],
+      [400, 300, 'webp'],
+      [400, 300, 'jpeg'],
+      [800, 600, 'avif'],
+      [800, 600, 'webp'],
+      [800, 600, 'jpeg'],
+      [1600, 1200, 'avif'],
+      [1600, 1200, 'webp'],
+      [1600, 1200, 'jpeg'],
+      [2400, 1800, 'avif'],
+      [2400, 1800, 'webp'],
+      [2400, 1800, 'jpeg'],
+    ]);
+  });
+
+  it('stops a narrow master at its own width', () => {
+    const media = mediaSchema.parse(narrowMediaDocument);
+    const derivatives = media.derivatives.map(({ width, height, format }) => [
+      width,
+      height,
+      format,
+    ]);
+
+    expect(media.width).toBe(600);
+    expect(media.height).toBe(450);
+    expect(derivatives).toEqual([
+      [400, 300, 'avif'],
+      [400, 300, 'webp'],
+      [400, 300, 'jpeg'],
+      [600, 450, 'avif'],
+      [600, 450, 'webp'],
+      [600, 450, 'jpeg'],
+    ]);
   });
 
   it('parses a pending record with the optional fields omitted', () => {
@@ -51,6 +93,17 @@ describe('mediaSchema', () => {
     };
 
     expect(() => mediaSchema.parse(malformed)).toThrow(ZodError);
+  });
+
+  it('rejects a derivative height that is not a positive integer', () => {
+    for (const height of [undefined, 0, -1, 300.5]) {
+      const malformed = {
+        ...mediaDocument,
+        derivatives: [{ ...mediaDocument.derivatives[0], height }],
+      };
+
+      expect(() => mediaSchema.parse(malformed)).toThrow(ZodError);
+    }
   });
 
   it('rejects a record without the self link', () => {

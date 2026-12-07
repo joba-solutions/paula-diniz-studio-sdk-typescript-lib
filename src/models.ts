@@ -237,15 +237,20 @@ export type DerivativeFormat = 'avif' | 'webp' | 'jpeg';
 
 export const derivativeFormatSchema: z.ZodType<DerivativeFormat> = z.enum(['avif', 'webp', 'jpeg']);
 
-/** One processed rendition of a media original. The key is immutable per upload. */
+/**
+ * One processed rendition of a media original. Width and height are measured; the key is immutable
+ * per upload.
+ */
 export interface MediaDerivative {
   width: number;
+  height: number;
   format: DerivativeFormat;
   key: string;
 }
 
 export const mediaDerivativeSchema: z.ZodType<MediaDerivative> = z.object({
   width: z.number().int().positive(),
+  height: z.number().int().positive(),
   format: derivativeFormatSchema,
   key: z.string(),
 });

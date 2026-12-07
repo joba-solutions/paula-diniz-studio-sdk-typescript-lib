@@ -137,6 +137,7 @@ const media: Media = {
   derivatives: [
     {
       width: 800,
+      height: 600,
       format: 'webp',
       key: 'derivatives/01JX8Z5K4M6Q2R7T9V1W3Y5A7M/01JX8Z5K4M6Q2R7T9V1W3Y5A7N/800.webp',
     },
