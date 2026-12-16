@@ -6,6 +6,9 @@ import {
   releaseSchema,
   releaseStatusSchema,
 } from '../src/models.js';
+import releaseDeployedUnavailable from './fixtures/release-deployed-unavailable.json' with {
+  type: 'json',
+};
 import releaseFailed from './fixtures/release-failed.json' with { type: 'json' };
 import releaseQueued from './fixtures/release-queued.json' with { type: 'json' };
 import releasesDocument from './fixtures/releases.json' with { type: 'json' };
@@ -47,6 +50,22 @@ describe('releaseSchema', () => {
     };
 
     expect(releaseSchema.parse(deployed)).toEqual(deployed);
+  });
+
+  it('parses a deployed release when the GitHub refresh is unavailable', () => {
+    const parsed = releaseSchema.parse(releaseDeployedUnavailable);
+
+    expect(parsed).toEqual(releaseDeployedUnavailable);
+    expect(parsed.status).toBe('deployed');
+    expect(parsed.githubUnavailable).toBe(true);
+  });
+
+  it('rejects a non-boolean githubUnavailable', () => {
+    for (const githubUnavailable of [null, 'true', 1]) {
+      const malformed = { ...releaseDeployedUnavailable, githubUnavailable };
+
+      expect(() => releaseSchema.parse(malformed)).toThrow(ZodError);
+    }
   });
 
   it('rejects a release with an unknown status', () => {
