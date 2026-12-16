@@ -25,12 +25,15 @@ describe('releaseStatusSchema', () => {
 });
 
 describe('releaseSchema', () => {
-  it('parses a queued release with the optional fields omitted', () => {
+  it('parses a queued release with its snapshot key and the optional fields omitted', () => {
     expect(releaseSchema.parse(releaseQueued)).toEqual(releaseQueued);
   });
 
-  it('parses a failed release with its failure reason', () => {
-    expect(releaseSchema.parse(releaseFailed)).toEqual(releaseFailed);
+  it('parses a failed release without a snapshot key and with its failure reason', () => {
+    const parsed = releaseSchema.parse(releaseFailed);
+
+    expect(parsed).toEqual(releaseFailed);
+    expect(parsed.snapshotKey).toBeUndefined();
   });
 
   it('parses a deployed release with the run and timestamp fields', () => {
@@ -48,12 +51,6 @@ describe('releaseSchema', () => {
 
   it('rejects a release with an unknown status', () => {
     const malformed = { ...releaseQueued, status: 'unknown' };
-
-    expect(() => releaseSchema.parse(malformed)).toThrow(ZodError);
-  });
-
-  it('rejects a release without a snapshot key', () => {
-    const { snapshotKey: _snapshotKey, ...malformed } = releaseQueued;
 
     expect(() => releaseSchema.parse(malformed)).toThrow(ZodError);
   });
