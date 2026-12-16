@@ -23,9 +23,9 @@ const artworks = await client.follow(home.artworks, { query: { published: 'true'
 ```
 
 The SDK parses the home document, the `/me` response, the `/categories` collection, the artwork
-documents and the media records with Zod. `resolveStudioHome` throws
+documents, the media records, and the release records with Zod. `resolveStudioHome` throws
 `home document missing link "<rel>"` when the server drops one of `me`, `categories`, `artworks`,
-`artwork`, `create-artwork`, `media`, `create-media`.
+`artwork`, `create-artwork`, `media`, `create-media`, `releases`, `release`, `create-release`.
 
 ## Categories
 
