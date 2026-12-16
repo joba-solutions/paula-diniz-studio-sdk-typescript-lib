@@ -6,11 +6,15 @@ import {
   categoryCollectionSchema,
   mediaSchema,
   meSchema,
+  releaseCollectionSchema,
+  releaseSchema,
   type Artwork,
   type ArtworkCollection,
   type CategoryCollection,
   type Media,
   type Me,
+  type Release,
+  type ReleaseCollection,
 } from './models.js';
 
 /** The home document as the API returns it: the links the client resolves into entry points. */
@@ -39,6 +43,9 @@ export interface StudioHome {
   createArtwork: Link<Artwork>;
   media: Link<Media>;
   createMedia: Link<Media>;
+  releases: Link<ReleaseCollection>;
+  release: Link<Release>;
+  createRelease: Link<Release>;
 }
 
 /** Requires every link the home promises, throwing at sign-in if the server dropped one. */
@@ -57,6 +64,12 @@ export function resolveStudioHome(links: Record<string, WireLink>): StudioHome {
   if (!media) throw new Error('home document missing link "media"');
   const createMedia = links['create-media'];
   if (!createMedia) throw new Error('home document missing link "create-media"');
+  const releases = links.releases;
+  if (!releases) throw new Error('home document missing link "releases"');
+  const release = links.release;
+  if (!release) throw new Error('home document missing link "release"');
+  const createRelease = links['create-release'];
+  if (!createRelease) throw new Error('home document missing link "create-release"');
   return {
     me: { ...me, parse: (body) => meSchema.parse(body) },
     categories: { ...categories, parse: (body) => categoryCollectionSchema.parse(body) },
@@ -65,5 +78,8 @@ export function resolveStudioHome(links: Record<string, WireLink>): StudioHome {
     createArtwork: { ...createArtwork, parse: (body) => artworkSchema.parse(body) },
     media: { ...media, parse: (body) => mediaSchema.parse(body) },
     createMedia: { ...createMedia, parse: (body) => mediaSchema.parse(body) },
+    releases: { ...releases, parse: (body) => releaseCollectionSchema.parse(body) },
+    release: { ...release, parse: (body) => releaseSchema.parse(body) },
+    createRelease: { ...createRelease, parse: (body) => releaseSchema.parse(body) },
   };
 }

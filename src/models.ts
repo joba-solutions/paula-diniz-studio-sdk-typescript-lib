@@ -312,3 +312,60 @@ export const createMediaSchema: z.ZodType<CreateMedia> = z.strictObject({
   fileHash: mediaFileHashSchema,
   contentType: mediaContentTypeSchema,
 });
+
+/** The build state of a release. */
+export type ReleaseStatus = 'queued' | 'building' | 'deployed' | 'failed';
+
+export const releaseStatusSchema: z.ZodType<ReleaseStatus> = z.enum([
+  'queued',
+  'building',
+  'deployed',
+  'failed',
+]);
+
+/** A Studio release, as the API returns it. Nulls are omitted on the wire. */
+export interface Release {
+  id: string;
+  schemaVersion: number;
+  snapshotKey: string;
+  status: ReleaseStatus;
+  githubRunId?: string | undefined;
+  lastKnownStatus?: string | undefined;
+  lastCheckedAt?: string | undefined;
+  failureReason?: string | undefined;
+  createdAt: string;
+  deployedAt?: string | undefined;
+  links: { self: Link<Release> };
+}
+
+export const releaseSchema: z.ZodType<Release> = z.object({
+  id: z.string(),
+  schemaVersion: z.number().int().min(1),
+  snapshotKey: z.string(),
+  status: releaseStatusSchema,
+  githubRunId: z.string().optional(),
+  lastKnownStatus: z.string().optional(),
+  lastCheckedAt: z.string().optional(),
+  failureReason: z.string().optional(),
+  createdAt: z.string(),
+  deployedAt: z.string().optional(),
+  links: z.object({ self: linkSchema }),
+});
+
+/** One page of releases; the cursor and the `next` link are omitted on the last page. */
+export interface ReleaseCollection {
+  releases: Release[];
+  nextCursor?: string | undefined;
+  links: { self: Link<ReleaseCollection>; next?: Link<ReleaseCollection> | undefined };
+}
+
+export const releaseCollectionSchema: z.ZodType<ReleaseCollection> = z.object({
+  releases: z.array(releaseSchema),
+  nextCursor: z.string().optional(),
+  links: z.object({ self: linkSchema, next: linkSchema.optional() }),
+});
+
+/** The create body is the empty object; the server owns every release field. */
+export type CreateRelease = Record<string, never>;
+
+export const createReleaseSchema: z.ZodType<CreateRelease> = z.strictObject({});

@@ -18,6 +18,7 @@ export {
   type CategoryCollection,
   type CreateArtwork,
   type CreateMedia,
+  type CreateRelease,
   type DerivativeFormat,
   type Dimensions,
   type Exhibition,
@@ -29,4 +30,7 @@ export {
   type MediaDerivative,
   type MediaStatus,
   type MediaUpload,
+  type Release,
+  type ReleaseCollection,
+  type ReleaseStatus,
 } from './models.js';
