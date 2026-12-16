@@ -6,9 +6,7 @@ import {
   releaseSchema,
   releaseStatusSchema,
 } from '../src/models.js';
-import releaseDeployedUnavailable from './fixtures/release-deployed-unavailable.json' with {
-  type: 'json',
-};
+import releaseDeployedUnavailable from './fixtures/release-deployed-unavailable.json' with { type: 'json' };
 import releaseFailed from './fixtures/release-failed.json' with { type: 'json' };
 import releaseQueued from './fixtures/release-queued.json' with { type: 'json' };
 import releasesDocument from './fixtures/releases.json' with { type: 'json' };
