@@ -329,6 +329,7 @@ export interface Release {
   schemaVersion: number;
   snapshotKey?: string | undefined;
   status: ReleaseStatus;
+  githubUnavailable?: boolean | undefined;
   githubRunId?: string | undefined;
   lastKnownStatus?: string | undefined;
   lastCheckedAt?: string | undefined;
@@ -343,6 +344,7 @@ export const releaseSchema: z.ZodType<Release> = z.object({
   schemaVersion: z.number().int().min(1),
   snapshotKey: z.string().optional(),
   status: releaseStatusSchema,
+  githubUnavailable: z.boolean().optional(),
   githubRunId: z.string().optional(),
   lastKnownStatus: z.string().optional(),
   lastCheckedAt: z.string().optional(),
