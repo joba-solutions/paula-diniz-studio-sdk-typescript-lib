@@ -39,9 +39,25 @@ describe('resolveStudioHome', () => {
       rel: 'create-media',
       httpMethod: 'POST',
     });
+    expect(home.releases).toMatchObject({
+      href: '/releases',
+      rel: 'releases',
+      httpMethod: 'GET',
+    });
+    expect(home.release).toMatchObject({
+      href: '/releases/{id}',
+      rel: 'release',
+      httpMethod: 'GET',
+      templated: true,
+    });
+    expect(home.createRelease).toMatchObject({
+      href: '/releases',
+      rel: 'create-release',
+      httpMethod: 'POST',
+    });
   });
 
-  it('advertises the seven entry links in order', () => {
+  it('advertises the ten entry links in order', () => {
     expect(Object.keys(studioHomeDocument.links)).toEqual([
       'me',
       'categories',
@@ -50,6 +66,9 @@ describe('resolveStudioHome', () => {
       'create-artwork',
       'media',
       'create-media',
+      'releases',
+      'release',
+      'create-release',
     ]);
   });
 
@@ -116,6 +135,51 @@ describe('resolveStudioHome', () => {
     };
 
     expect(() => resolveStudioHome(links)).toThrow('home document missing link "create-media"');
+  });
+
+  it('throws when the server drops the releases link', () => {
+    const links = {
+      me: studioHomeDocument.links.me,
+      categories: studioHomeDocument.links.categories,
+      artworks: studioHomeDocument.links.artworks,
+      artwork: studioHomeDocument.links.artwork,
+      'create-artwork': studioHomeDocument.links['create-artwork'],
+      media: studioHomeDocument.links.media,
+      'create-media': studioHomeDocument.links['create-media'],
+    };
+
+    expect(() => resolveStudioHome(links)).toThrow('home document missing link "releases"');
+  });
+
+  it('throws when the server drops the release link', () => {
+    const links = {
+      me: studioHomeDocument.links.me,
+      categories: studioHomeDocument.links.categories,
+      artworks: studioHomeDocument.links.artworks,
+      artwork: studioHomeDocument.links.artwork,
+      'create-artwork': studioHomeDocument.links['create-artwork'],
+      media: studioHomeDocument.links.media,
+      'create-media': studioHomeDocument.links['create-media'],
+      releases: studioHomeDocument.links.releases,
+    };
+
+    expect(() => resolveStudioHome(links)).toThrow('home document missing link "release"');
+  });
+
+  it('throws when the server drops the create-release link', () => {
+    const links = {
+      me: studioHomeDocument.links.me,
+      categories: studioHomeDocument.links.categories,
+      artworks: studioHomeDocument.links.artworks,
+      artwork: studioHomeDocument.links.artwork,
+      'create-artwork': studioHomeDocument.links['create-artwork'],
+      media: studioHomeDocument.links.media,
+      'create-media': studioHomeDocument.links['create-media'],
+      releases: studioHomeDocument.links.releases,
+      release: studioHomeDocument.links.release,
+    };
+
+    expect(() => resolveStudioHome(links)).toThrow('home document missing link "create-release"');
   });
 });
 
