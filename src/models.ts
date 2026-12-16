@@ -327,7 +327,7 @@ export const releaseStatusSchema: z.ZodType<ReleaseStatus> = z.enum([
 export interface Release {
   id: string;
   schemaVersion: number;
-  snapshotKey: string;
+  snapshotKey?: string | undefined;
   status: ReleaseStatus;
   githubRunId?: string | undefined;
   lastKnownStatus?: string | undefined;
@@ -341,7 +341,7 @@ export interface Release {
 export const releaseSchema: z.ZodType<Release> = z.object({
   id: z.string(),
   schemaVersion: z.number().int().min(1),
-  snapshotKey: z.string(),
+  snapshotKey: z.string().optional(),
   status: releaseStatusSchema,
   githubRunId: z.string().optional(),
   lastKnownStatus: z.string().optional(),
