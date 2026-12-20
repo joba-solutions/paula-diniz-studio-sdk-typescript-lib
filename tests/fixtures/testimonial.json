@@ -1,0 +1,30 @@
+{
+  "id": "01JX8Z5K4M6Q2R7T9V1W3Y5A7T",
+  "version": 2,
+  "published": true,
+  "author": "First Author",
+  "location": { "ptBR": "São Paulo, Brasil", "en": "São Paulo, Brazil" },
+  "quote": {
+    "ptBR": "A obra chegou e transformou o ambiente.",
+    "en": "The work arrived and transformed the room."
+  },
+  "photoMediaId": "01JX8Z5K4M6Q2R7T9V1W3Y5A7M",
+  "workId": "01JX8Z5K4M6Q2R7T9V1W3Y5A7B",
+  "sortOrder": 0,
+  "createdAt": "2026-12-01T09:00:00Z",
+  "updatedAt": "2026-12-09T12:00:00Z",
+  "createdBy": { "subject": "user_1", "kind": "artist" },
+  "updatedBy": { "subject": "user_1", "kind": "artist" },
+  "links": {
+    "self": {
+      "href": "/testimonials/01JX8Z5K4M6Q2R7T9V1W3Y5A7T",
+      "rel": "self",
+      "httpMethod": "GET"
+    },
+    "update": {
+      "href": "/testimonials/01JX8Z5K4M6Q2R7T9V1W3Y5A7T",
+      "rel": "update",
+      "httpMethod": "PATCH"
+    }
+  }
+}

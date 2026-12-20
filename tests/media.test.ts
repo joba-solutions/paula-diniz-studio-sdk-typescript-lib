@@ -52,11 +52,30 @@ describe('mediaSchema', () => {
     ]);
   });
 
+  it('parses a testimonial media record', () => {
+    const testimonial = { ...mediaDocument, purpose: 'testimonial' };
+
+    expect(mediaSchema.parse(testimonial)).toEqual(testimonial);
+  });
+
+  it('rejects a record without a purpose', () => {
+    const { purpose: _purpose, ...legacy } = mediaDocument;
+
+    expect(() => mediaSchema.parse(legacy)).toThrow(ZodError);
+  });
+
+  it('rejects an unknown purpose', () => {
+    const malformed = { ...mediaDocument, purpose: 'cover' };
+
+    expect(() => mediaSchema.parse(malformed)).toThrow(ZodError);
+  });
+
   it('parses a pending record with the optional fields omitted', () => {
     const pending = {
       id: '01JX8Z5K4M6Q2R7T9V1W3Y5A7M',
       fileHash,
       contentType: 'image/jpeg',
+      purpose: 'artwork',
       status: 'pending',
       derivatives: [],
       upload: {
@@ -114,10 +133,31 @@ describe('mediaSchema', () => {
 });
 
 describe('createMediaSchema', () => {
-  it('accepts a hash and an accepted content type', () => {
-    const create = { fileHash, contentType: 'image/jpeg' };
+  it('accepts every content type the API accepts', () => {
+    const contentTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/heic', 'image/heif'];
 
-    expect(createMediaSchema.parse(create)).toEqual(create);
+    for (const contentType of contentTypes) {
+      const create = { fileHash, contentType };
+
+      expect(createMediaSchema.parse(create)).toEqual(create);
+    }
+  });
+
+  it('accepts each purpose and omits an absent one', () => {
+    for (const purpose of ['artwork', 'testimonial']) {
+      const create = { fileHash, contentType: 'image/jpeg', purpose };
+
+      expect(createMediaSchema.parse(create)).toEqual(create);
+    }
+    const omitted = { fileHash, contentType: 'image/jpeg' };
+
+    expect(createMediaSchema.parse(omitted)).toEqual(omitted);
+  });
+
+  it('rejects an unknown purpose', () => {
+    const malformed = { fileHash, contentType: 'image/jpeg', purpose: 'cover' };
+
+    expect(() => createMediaSchema.parse(malformed)).toThrow(ZodError);
   });
 
   it('rejects a hash that is not 64 lowercase hex characters', () => {
@@ -127,7 +167,7 @@ describe('createMediaSchema', () => {
   });
 
   it('rejects a content type the API does not accept', () => {
-    const malformed = { fileHash, contentType: 'image/heic' };
+    const malformed = { fileHash, contentType: 'image/gif' };
 
     expect(() => createMediaSchema.parse(malformed)).toThrow(ZodError);
   });
