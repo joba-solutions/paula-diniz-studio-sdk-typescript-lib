@@ -7,12 +7,14 @@ import {
   studioHome,
   type ClientOptions,
 } from '../src/index.js';
-import { artworkSchema } from '../src/models.js';
+import { artworkSchema, testimonialSchema } from '../src/models.js';
 import artworkDocument from './fixtures/artwork.json' with { type: 'json' };
 import artworksDocument from './fixtures/artworks.json' with { type: 'json' };
 import categoriesDocument from './fixtures/categories.json' with { type: 'json' };
 import mediaDocument from './fixtures/media.json' with { type: 'json' };
 import studioHomeDocument from './fixtures/home.json' with { type: 'json' };
+import testimonialDocument from './fixtures/testimonial.json' with { type: 'json' };
+import testimonialsDocument from './fixtures/testimonials.json' with { type: 'json' };
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -157,6 +159,24 @@ describe('follow', () => {
     expect(headers.get('Idempotency-Key')).toBeNull();
   });
 
+  it('sends the testimonial purpose and parses the created record', async () => {
+    const testimonialMedia = { ...mediaDocument, purpose: 'testimonial' };
+    const fetchMock = vi.fn().mockResolvedValue(jsonResponse(testimonialMedia, 201));
+    vi.stubGlobal('fetch', fetchMock);
+    const home = resolveStudioHome(studioHomeDocument.links);
+    const body = {
+      fileHash: mediaDocument.fileHash,
+      contentType: mediaDocument.contentType,
+      purpose: 'testimonial',
+    };
+
+    const created = await client().follow(home.createMedia, { body });
+
+    expect(created).toEqual(testimonialMedia);
+    const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(JSON.parse(init.body as string)).toEqual(body);
+  });
+
   it('expands the templated media link and parses the status', async () => {
     const fetchMock = vi.fn().mockResolvedValue(jsonResponse(mediaDocument));
     vi.stubGlobal('fetch', fetchMock);
@@ -287,5 +307,78 @@ describe('follow', () => {
     await expect(
       client().follow({ href: '/media', rel: 'media', httpMethod: 'POST' }),
     ).resolves.toBeUndefined();
+  });
+});
+
+describe('testimonials', () => {
+  it('appends the list filters and parses the testimonial collection', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(jsonResponse(testimonialsDocument));
+    vi.stubGlobal('fetch', fetchMock);
+    const home = resolveStudioHome(studioHomeDocument.links);
+
+    const collection = await client().follow(home.testimonials, {
+      query: { published: 'true', limit: '10', cursor: 'next-cursor' },
+    });
+
+    expect(collection).toEqual(testimonialsDocument);
+    const [url] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe(
+      'https://api.studio.example.com/testimonials?published=true&limit=10&cursor=next-cursor',
+    );
+  });
+
+  it('expands the templated testimonial link and parses the testimonial', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(jsonResponse(testimonialDocument));
+    vi.stubGlobal('fetch', fetchMock);
+    const home = resolveStudioHome(studioHomeDocument.links);
+
+    const testimonial = await client().follow(home.testimonial, {
+      params: { id: testimonialDocument.id },
+    });
+
+    expect(testimonial).toEqual(testimonialDocument);
+    const [url] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe(`https://api.studio.example.com/testimonials/${testimonialDocument.id}`);
+  });
+
+  it('sends a create body with its idempotency key', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(jsonResponse(testimonialDocument, 201));
+    vi.stubGlobal('fetch', fetchMock);
+    const home = resolveStudioHome(studioHomeDocument.links);
+    const body = { author: 'First Author', sortOrder: 0 };
+
+    const created = await client().follow(home.createTestimonial, {
+      body,
+      idempotencyKey: 'create-testimonial-1',
+    });
+
+    expect(created).toEqual(testimonialDocument);
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe('https://api.studio.example.com/testimonials');
+    expect(init.method).toBe('POST');
+    expect(JSON.parse(init.body as string)).toEqual(body);
+    const headers = init.headers as Headers;
+    expect(headers.get('Content-Type')).toBe('application/json');
+    expect(headers.get('Idempotency-Key')).toBe('create-testimonial-1');
+  });
+
+  it('sends a patch body that keeps an explicit null and its idempotency key', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(jsonResponse(testimonialDocument));
+    vi.stubGlobal('fetch', fetchMock);
+    const testimonial = testimonialSchema.parse(testimonialDocument);
+
+    await client().follow(testimonial.links.update, {
+      body: { version: testimonial.version, photoMediaId: null },
+      idempotencyKey: 'update-testimonial-1',
+    });
+
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe(`https://api.studio.example.com${testimonial.links.update.href}`);
+    expect(init.method).toBe('PATCH');
+    expect(JSON.parse(init.body as string)).toEqual({
+      version: testimonial.version,
+      photoMediaId: null,
+    });
+    expect((init.headers as Headers).get('Idempotency-Key')).toBe('update-testimonial-1');
   });
 });

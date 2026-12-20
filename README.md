@@ -23,9 +23,10 @@ const artworks = await client.follow(home.artworks, { query: { published: 'true'
 ```
 
 The SDK parses the home document, the `/me` response, the `/categories` collection, the artwork
-documents, the media records, and the release records with Zod. `resolveStudioHome` throws
-`home document missing link "<rel>"` when the server drops one of `me`, `categories`, `artworks`,
-`artwork`, `create-artwork`, `media`, `create-media`, `releases`, `release`, `create-release`.
+documents, the media records, the release records, and the testimonial documents with Zod.
+`resolveStudioHome` throws `home document missing link "<rel>"` when the server drops one of `me`,
+`categories`, `artworks`, `artwork`, `create-artwork`, `media`, `create-media`, `releases`,
+`release`, `create-release`, `testimonials`, `testimonial`, `create-testimonial`.
 
 ## Categories
 
@@ -130,6 +131,7 @@ const media: Media = {
   id: '01JX8Z5K4M6Q2R7T9V1W3Y5A7M',
   fileHash: '9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08',
   contentType: 'image/jpeg',
+  purpose: 'artwork',
   status: 'ready',
   width: 1600,
   height: 1200,
@@ -154,6 +156,8 @@ const media: Media = {
 };
 ```
 
+`purpose` is `artwork` or `testimonial`; the server returns it, resolving older records to
+`artwork`. Artwork images keep their colour, and testimonial photos are rendered in black and white.
 `status` is `pending`, `processing`, `ready`, or `failed`. `width`, `height`, `dominantColor`,
 `failureReason` and `upload` are omitted until the server has them; `derivatives` is empty while
 the media is pending. Read the status through the templated link:
@@ -164,15 +168,100 @@ const media = await client.follow(home.media, { params: { id } });
 
 `POST /media` registers the SHA-256 of the bytes you will upload. The server owns the id, upload
 id, status and keys. A new media returns an `upload` presigned POST; submit its fields to S3
-directly, then poll the status link. The `fileHash` is the dedupe, so no idempotency key is sent:
+directly, then poll the status link. The `fileHash` is the dedupe, so no idempotency key is sent.
+`purpose` is optional; omit it to keep the server's `artwork` default:
 
 ```ts
 import type { CreateMedia } from '@joba/paula-diniz-studio-sdk';
 
-const create: CreateMedia = { fileHash, contentType: 'image/jpeg' };
+const create: CreateMedia = {
+  fileHash,
+  contentType: 'image/jpeg',
+  purpose: 'testimonial',
+};
 const media = await client.follow(home.createMedia, { body: create });
 ```
 
-The accepted content types are `image/jpeg`, `image/png` and `image/webp`; HEIC is converted before
-upload. The SDK does not submit the S3 multipart form; that helper arrives with the first
-TypeScript consumer.
+The accepted content types are `image/jpeg`, `image/png`, `image/webp`, `image/heic` and
+`image/heif`; HEIC and HEIF originals are uploaded as they are and decoded by the processor. The
+SDK does not submit the S3 multipart form; that helper arrives with the first TypeScript consumer.
+
+## Testimonials
+
+The home advertises `testimonials` (`GET /testimonials`), `testimonial` (`GET /testimonials/{id}`,
+templated) and `create-testimonial` (`POST /testimonials`). A testimonial carries its author,
+localized location and quote, optional photo and work ids, sort order, actors and links:
+
+```ts
+import type { Testimonial } from '@joba/paula-diniz-studio-sdk';
+
+const testimonial: Testimonial = {
+  id: '01JX8Z5K4M6Q2R7T9V1W3Y5A7T',
+  version: 2,
+  published: true,
+  author: 'First Author',
+  location: { ptBR: 'São Paulo, Brasil', en: 'São Paulo, Brazil' },
+  quote: {
+    ptBR: 'A obra chegou e transformou o ambiente.',
+    en: 'The work arrived and transformed the room.',
+  },
+  photoMediaId: '01JX8Z5K4M6Q2R7T9V1W3Y5A7M',
+  workId: '01JX8Z5K4M6Q2R7T9V1W3Y5A7B',
+  sortOrder: 0,
+  createdAt: '2026-12-01T09:00:00Z',
+  updatedAt: '2026-12-09T12:00:00Z',
+  createdBy: { subject: 'user_1', kind: 'artist' },
+  updatedBy: { subject: 'user_1', kind: 'artist' },
+  links: {
+    self: { href: '/testimonials/01JX8Z5K4M6Q2R7T9V1W3Y5A7T', rel: 'self', httpMethod: 'GET' },
+    update: {
+      href: '/testimonials/01JX8Z5K4M6Q2R7T9V1W3Y5A7T',
+      rel: 'update',
+      httpMethod: 'PATCH',
+    },
+  },
+};
+```
+
+A collection is `{ testimonials, nextCursor?, links: { self, next? } }`; the cursor and the
+`next` link are omitted on the last page. Follow the collection link with the list filters and the
+templated link with the testimonial id:
+
+```ts
+const page = await client.follow(home.testimonials, {
+  query: { published: 'true', limit: '20' },
+});
+const fetched = await client.follow(home.testimonial, { params: { id } });
+```
+
+`POST /testimonials` creates a draft with version 1 and `published: false`. Every field is optional
+on a draft; `author`, `location` and `quote` are validated when the testimonial is published.
+Send an `Idempotency-Key` so a retry replays the same `201`:
+
+```ts
+import type { CreateTestimonial } from '@joba/paula-diniz-studio-sdk';
+
+const draft: CreateTestimonial = {
+  author: 'Author Name',
+  location: { ptBR: 'São Paulo, Brasil', en: 'São Paulo, Brazil' },
+  quote: { ptBR: 'Texto do depoimento.', en: 'Testimonial text.' },
+  workId: '01JX8Z5K4M6Q2R7T9V1W3Y5A7B',
+};
+const created = await client.follow(home.createTestimonial, {
+  body: draft,
+  idempotencyKey: 'testimonial-1',
+});
+```
+
+`PATCH /testimonials/{id}` is a partial merge. `version` is required. An explicit `null` clears
+`photoMediaId` or `workId`; a field left absent is not touched:
+
+```ts
+import type { TestimonialPatch } from '@joba/paula-diniz-studio-sdk';
+
+const patch: TestimonialPatch = { version: created.version, photoMediaId: null };
+const updated = await client.follow(created.links.update, {
+  body: patch,
+  idempotencyKey: 'testimonial-2',
+});
+```

@@ -223,13 +223,21 @@ export const mediaStatusSchema: z.ZodType<MediaStatus> = z.enum([
   'failed',
 ]);
 
-/** The content types the media API accepts; HEIC is converted before upload. */
-export type MediaContentType = 'image/jpeg' | 'image/png' | 'image/webp';
+/** What the media is for: artwork images keep their colour and testimonial photos render in black and white. */
+export type MediaPurpose = 'artwork' | 'testimonial';
+
+export const mediaPurposeSchema: z.ZodType<MediaPurpose> = z.enum(['artwork', 'testimonial']);
+
+/** The content types the media API accepts; HEIC and HEIF are decoded by the processor. */
+export type MediaContentType =
+  'image/jpeg' | 'image/png' | 'image/webp' | 'image/heic' | 'image/heif';
 
 export const mediaContentTypeSchema: z.ZodType<MediaContentType> = z.enum([
   'image/jpeg',
   'image/png',
   'image/webp',
+  'image/heic',
+  'image/heif',
 ]);
 
 /** The format of one processed rendition. */
@@ -271,6 +279,7 @@ export interface Media {
   id: string;
   fileHash: string;
   contentType: MediaContentType;
+  purpose: MediaPurpose;
   status: MediaStatus;
   width?: number | undefined;
   height?: number | undefined;
@@ -287,6 +296,7 @@ export const mediaSchema: z.ZodType<Media> = z.object({
   id: z.string(),
   fileHash: z.string(),
   contentType: mediaContentTypeSchema,
+  purpose: mediaPurposeSchema,
   status: mediaStatusSchema,
   width: z.number().int().positive().optional(),
   height: z.number().int().positive().optional(),
@@ -303,14 +313,16 @@ export const mediaSchema: z.ZodType<Media> = z.object({
 export interface CreateMedia {
   fileHash: string;
   contentType: MediaContentType;
+  purpose?: MediaPurpose | undefined;
 }
 
-/** SHA-256 of the file bytes the client will upload, after any HEIC conversion. */
+/** SHA-256 of the file bytes the client will upload. */
 const mediaFileHashSchema = z.string().regex(/^[0-9a-f]{64}$/);
 
 export const createMediaSchema: z.ZodType<CreateMedia> = z.strictObject({
   fileHash: mediaFileHashSchema,
   contentType: mediaContentTypeSchema,
+  purpose: mediaPurposeSchema.optional(),
 });
 
 /** The build state of a release. */
@@ -371,3 +383,85 @@ export const releaseCollectionSchema: z.ZodType<ReleaseCollection> = z.object({
 export type CreateRelease = Record<string, never>;
 
 export const createReleaseSchema: z.ZodType<CreateRelease> = z.strictObject({});
+
+/** A Studio testimonial, as the API returns it. Nulls are omitted on the wire. */
+export interface Testimonial {
+  id: string;
+  version: number;
+  published: boolean;
+  author?: string | undefined;
+  location?: LocalizedText | undefined;
+  quote?: LocalizedText | undefined;
+  photoMediaId?: string | undefined;
+  workId?: string | undefined;
+  sortOrder: number;
+  createdAt: string;
+  updatedAt: string;
+  createdBy: Actor;
+  updatedBy: Actor;
+  links: { self: Link<Testimonial>; update: Link<Testimonial> };
+}
+
+export const testimonialSchema: z.ZodType<Testimonial> = z.object({
+  id: z.string(),
+  version: z.number().int().min(1),
+  published: z.boolean(),
+  author: z.string().optional(),
+  location: localizedTextSchema.optional(),
+  quote: localizedTextSchema.optional(),
+  photoMediaId: z.string().optional(),
+  workId: z.string().optional(),
+  sortOrder: z.number().int().min(0),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+  createdBy: actorSchema,
+  updatedBy: actorSchema,
+  links: z.object({ self: linkSchema, update: linkSchema }),
+});
+
+/** One page of testimonials; the cursor and the `next` link are omitted on the last page. */
+export interface TestimonialCollection {
+  testimonials: Testimonial[];
+  nextCursor?: string | undefined;
+  links: { self: Link<TestimonialCollection>; next?: Link<TestimonialCollection> | undefined };
+}
+
+export const testimonialCollectionSchema: z.ZodType<TestimonialCollection> = z.object({
+  testimonials: z.array(testimonialSchema),
+  nextCursor: z.string().optional(),
+  links: z.object({ self: linkSchema, next: linkSchema.optional() }),
+});
+
+/** The fields a caller may send on create; the server owns the id, version, actor and publish state. */
+export interface CreateTestimonial {
+  author?: string | undefined;
+  location?: LocalizedText | undefined;
+  quote?: LocalizedText | undefined;
+  photoMediaId?: string | null | undefined;
+  workId?: string | null | undefined;
+  sortOrder?: number | undefined;
+}
+
+const testimonialDraftShape = {
+  author: z.string().optional(),
+  location: localizedTextSchema.optional(),
+  quote: localizedTextSchema.optional(),
+  photoMediaId: z.string().nullable().optional(),
+  workId: z.string().nullable().optional(),
+  sortOrder: z.number().int().min(0).optional(),
+} satisfies z.ZodRawShape;
+
+export const createTestimonialSchema: z.ZodType<CreateTestimonial> =
+  z.strictObject(testimonialDraftShape);
+
+/** A partial testimonial write: `version` is the version read, and `null` clears `photoMediaId` and `workId`. */
+export interface TestimonialPatch extends CreateTestimonial {
+  version: number;
+  published?: boolean | undefined;
+}
+
+export const testimonialPatchSchema: z.ZodType<TestimonialPatch> = z.strictObject({
+  ...testimonialDraftShape,
+  version: z.number().int().min(1),
+  published: z.boolean().optional(),
+});

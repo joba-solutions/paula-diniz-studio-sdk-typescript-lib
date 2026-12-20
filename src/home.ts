@@ -8,6 +8,8 @@ import {
   meSchema,
   releaseCollectionSchema,
   releaseSchema,
+  testimonialCollectionSchema,
+  testimonialSchema,
   type Artwork,
   type ArtworkCollection,
   type CategoryCollection,
@@ -15,6 +17,8 @@ import {
   type Me,
   type Release,
   type ReleaseCollection,
+  type Testimonial,
+  type TestimonialCollection,
 } from './models.js';
 
 /** The home document as the API returns it: the links the client resolves into entry points. */
@@ -46,6 +50,9 @@ export interface StudioHome {
   releases: Link<ReleaseCollection>;
   release: Link<Release>;
   createRelease: Link<Release>;
+  testimonials: Link<TestimonialCollection>;
+  testimonial: Link<Testimonial>;
+  createTestimonial: Link<Testimonial>;
 }
 
 /** Requires every link the home promises, throwing at sign-in if the server dropped one. */
@@ -70,6 +77,12 @@ export function resolveStudioHome(links: Record<string, WireLink>): StudioHome {
   if (!release) throw new Error('home document missing link "release"');
   const createRelease = links['create-release'];
   if (!createRelease) throw new Error('home document missing link "create-release"');
+  const testimonials = links.testimonials;
+  if (!testimonials) throw new Error('home document missing link "testimonials"');
+  const testimonial = links.testimonial;
+  if (!testimonial) throw new Error('home document missing link "testimonial"');
+  const createTestimonial = links['create-testimonial'];
+  if (!createTestimonial) throw new Error('home document missing link "create-testimonial"');
   return {
     me: { ...me, parse: (body) => meSchema.parse(body) },
     categories: { ...categories, parse: (body) => categoryCollectionSchema.parse(body) },
@@ -81,5 +94,14 @@ export function resolveStudioHome(links: Record<string, WireLink>): StudioHome {
     releases: { ...releases, parse: (body) => releaseCollectionSchema.parse(body) },
     release: { ...release, parse: (body) => releaseSchema.parse(body) },
     createRelease: { ...createRelease, parse: (body) => releaseSchema.parse(body) },
+    testimonials: {
+      ...testimonials,
+      parse: (body) => testimonialCollectionSchema.parse(body),
+    },
+    testimonial: { ...testimonial, parse: (body) => testimonialSchema.parse(body) },
+    createTestimonial: {
+      ...createTestimonial,
+      parse: (body) => testimonialSchema.parse(body),
+    },
   };
 }

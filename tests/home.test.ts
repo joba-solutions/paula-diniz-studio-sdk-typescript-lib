@@ -55,9 +55,25 @@ describe('resolveStudioHome', () => {
       rel: 'create-release',
       httpMethod: 'POST',
     });
+    expect(home.testimonials).toMatchObject({
+      href: '/testimonials',
+      rel: 'testimonials',
+      httpMethod: 'GET',
+    });
+    expect(home.testimonial).toMatchObject({
+      href: '/testimonials/{id}',
+      rel: 'testimonial',
+      httpMethod: 'GET',
+      templated: true,
+    });
+    expect(home.createTestimonial).toMatchObject({
+      href: '/testimonials',
+      rel: 'create-testimonial',
+      httpMethod: 'POST',
+    });
   });
 
-  it('advertises the ten entry links in order', () => {
+  it('advertises the thirteen entry links in order', () => {
     expect(Object.keys(studioHomeDocument.links)).toEqual([
       'me',
       'categories',
@@ -69,6 +85,9 @@ describe('resolveStudioHome', () => {
       'releases',
       'release',
       'create-release',
+      'testimonials',
+      'testimonial',
+      'create-testimonial',
     ]);
   });
 
@@ -180,6 +199,62 @@ describe('resolveStudioHome', () => {
     };
 
     expect(() => resolveStudioHome(links)).toThrow('home document missing link "create-release"');
+  });
+
+  it('throws when the server drops the testimonials link', () => {
+    const links = {
+      me: studioHomeDocument.links.me,
+      categories: studioHomeDocument.links.categories,
+      artworks: studioHomeDocument.links.artworks,
+      artwork: studioHomeDocument.links.artwork,
+      'create-artwork': studioHomeDocument.links['create-artwork'],
+      media: studioHomeDocument.links.media,
+      'create-media': studioHomeDocument.links['create-media'],
+      releases: studioHomeDocument.links.releases,
+      release: studioHomeDocument.links.release,
+      'create-release': studioHomeDocument.links['create-release'],
+    };
+
+    expect(() => resolveStudioHome(links)).toThrow('home document missing link "testimonials"');
+  });
+
+  it('throws when the server drops the testimonial link', () => {
+    const links = {
+      me: studioHomeDocument.links.me,
+      categories: studioHomeDocument.links.categories,
+      artworks: studioHomeDocument.links.artworks,
+      artwork: studioHomeDocument.links.artwork,
+      'create-artwork': studioHomeDocument.links['create-artwork'],
+      media: studioHomeDocument.links.media,
+      'create-media': studioHomeDocument.links['create-media'],
+      releases: studioHomeDocument.links.releases,
+      release: studioHomeDocument.links.release,
+      'create-release': studioHomeDocument.links['create-release'],
+      testimonials: studioHomeDocument.links.testimonials,
+    };
+
+    expect(() => resolveStudioHome(links)).toThrow('home document missing link "testimonial"');
+  });
+
+  it('throws when the server drops the create-testimonial link', () => {
+    const links = {
+      me: studioHomeDocument.links.me,
+      categories: studioHomeDocument.links.categories,
+      artworks: studioHomeDocument.links.artworks,
+      artwork: studioHomeDocument.links.artwork,
+      'create-artwork': studioHomeDocument.links['create-artwork'],
+      media: studioHomeDocument.links.media,
+      'create-media': studioHomeDocument.links['create-media'],
+      releases: studioHomeDocument.links.releases,
+      release: studioHomeDocument.links.release,
+      'create-release': studioHomeDocument.links['create-release'],
+      testimonials: studioHomeDocument.links.testimonials,
+      testimonial: studioHomeDocument.links.testimonial,
+    };
+
+    expect(() => resolveStudioHome(links)).toThrow(
+      'home document missing link "create-testimonial"',
+    );
   });
 });
 
