@@ -11,7 +11,7 @@
         "en": "The work arrived and transformed the room."
       },
       "photoMediaId": "01JX8Z5K4M6Q2R7T9V1W3Y5A7M",
-      "workId": "01JX8Z5K4M6Q2R7T9V1W3Y5A7B",
+      "workIds": ["01JX8Z5K4M6Q2R7T9V1W3Y5A7B"],
       "sortOrder": 0,
       "createdAt": "2026-12-01T09:00:00Z",
       "updatedAt": "2026-12-09T12:00:00Z",
@@ -34,6 +34,7 @@
       "id": "01JX8Z5K4M6Q2R7T9V1W3Y5A7U",
       "version": 1,
       "published": false,
+      "workIds": [],
       "sortOrder": 1,
       "createdAt": "2026-12-10T09:00:00Z",
       "updatedAt": "2026-12-10T09:00:00Z",

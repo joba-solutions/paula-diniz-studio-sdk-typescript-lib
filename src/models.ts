@@ -393,7 +393,7 @@ export interface Testimonial {
   location?: LocalizedText | undefined;
   quote?: LocalizedText | undefined;
   photoMediaId?: string | undefined;
-  workId?: string | undefined;
+  workIds: string[];
   sortOrder: number;
   createdAt: string;
   updatedAt: string;
@@ -410,7 +410,7 @@ export const testimonialSchema: z.ZodType<Testimonial> = z.object({
   location: localizedTextSchema.optional(),
   quote: localizedTextSchema.optional(),
   photoMediaId: z.string().optional(),
-  workId: z.string().optional(),
+  workIds: z.array(z.string()),
   sortOrder: z.number().int().min(0),
   createdAt: z.string(),
   updatedAt: z.string(),
@@ -438,7 +438,7 @@ export interface CreateTestimonial {
   location?: LocalizedText | undefined;
   quote?: LocalizedText | undefined;
   photoMediaId?: string | null | undefined;
-  workId?: string | null | undefined;
+  workIds?: string[] | undefined;
   sortOrder?: number | undefined;
 }
 
@@ -447,14 +447,17 @@ const testimonialDraftShape = {
   location: localizedTextSchema.optional(),
   quote: localizedTextSchema.optional(),
   photoMediaId: z.string().nullable().optional(),
-  workId: z.string().nullable().optional(),
+  workIds: z.array(z.string()).optional(),
   sortOrder: z.number().int().min(0).optional(),
 } satisfies z.ZodRawShape;
 
 export const createTestimonialSchema: z.ZodType<CreateTestimonial> =
   z.strictObject(testimonialDraftShape);
 
-/** A partial testimonial write: `version` is the version read, and `null` clears `photoMediaId` and `workId`. */
+/**
+ * A partial testimonial write: `version` is the version read, `null` clears `photoMediaId`, an
+ * absent `workIds` stays, an array replaces the list, and `[]` clears it.
+ */
 export interface TestimonialPatch extends CreateTestimonial {
   version: number;
   published?: boolean | undefined;

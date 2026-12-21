@@ -190,7 +190,8 @@ SDK does not submit the S3 multipart form; that helper arrives with the first Ty
 
 The home advertises `testimonials` (`GET /testimonials`), `testimonial` (`GET /testimonials/{id}`,
 templated) and `create-testimonial` (`POST /testimonials`). A testimonial carries its author,
-localized location and quote, optional photo and work ids, sort order, actors and links:
+localized location and quote, an optional photo media id, an ordered list of work ids, sort
+order, actors and links:
 
 ```ts
 import type { Testimonial } from '@joba/paula-diniz-studio-sdk';
@@ -206,7 +207,7 @@ const testimonial: Testimonial = {
     en: 'The work arrived and transformed the room.',
   },
   photoMediaId: '01JX8Z5K4M6Q2R7T9V1W3Y5A7M',
-  workId: '01JX8Z5K4M6Q2R7T9V1W3Y5A7B',
+  workIds: ['01JX8Z5K4M6Q2R7T9V1W3Y5A7B', '01JX8Z5K4M6Q2R7T9V1W3Y5A7C'],
   sortOrder: 0,
   createdAt: '2026-12-01T09:00:00Z',
   updatedAt: '2026-12-09T12:00:00Z',
@@ -223,6 +224,10 @@ const testimonial: Testimonial = {
 };
 ```
 
+A testimonial response always carries `workIds`; `[]` means no works. The SDK validates the shape
+only, an array of strings: the API owns ULID format and distinctness, rejecting an id that is not
+a 26-character ULID or a repeated id with `400`.
+
 A collection is `{ testimonials, nextCursor?, links: { self, next? } }`; the cursor and the
 `next` link are omitted on the last page. Follow the collection link with the list filters and the
 templated link with the testimonial id:
@@ -235,8 +240,11 @@ const fetched = await client.follow(home.testimonial, { params: { id } });
 ```
 
 `POST /testimonials` creates a draft with version 1 and `published: false`. Every field is optional
-on a draft; `author`, `location` and `quote` are validated when the testimonial is published.
-Send an `Idempotency-Key` so a retry replays the same `201`:
+on a draft, and the server defaults `workIds` to `[]`. `author`, `location` and `quote` are
+validated when the testimonial is published, along with the existence of every referenced artwork:
+a malformed or repeated work id is rejected with `400`, and publishing with an id that is not an
+existing artwork fails with `422` naming the missing ids. Send an `Idempotency-Key` so a retry
+replays the same `201`:
 
 ```ts
 import type { CreateTestimonial } from '@joba/paula-diniz-studio-sdk';
@@ -245,7 +253,7 @@ const draft: CreateTestimonial = {
   author: 'Author Name',
   location: { ptBR: 'São Paulo, Brasil', en: 'São Paulo, Brazil' },
   quote: { ptBR: 'Texto do depoimento.', en: 'Testimonial text.' },
-  workId: '01JX8Z5K4M6Q2R7T9V1W3Y5A7B',
+  workIds: ['01JX8Z5K4M6Q2R7T9V1W3Y5A7B'],
 };
 const created = await client.follow(home.createTestimonial, {
   body: draft,
@@ -254,7 +262,8 @@ const created = await client.follow(home.createTestimonial, {
 ```
 
 `PATCH /testimonials/{id}` is a partial merge. `version` is required. An explicit `null` clears
-`photoMediaId` or `workId`; a field left absent is not touched:
+`photoMediaId` while `workIds` cannot be `null`; a field left absent is not touched. `workIds`
+replaces the whole list when present, and an empty array clears it:
 
 ```ts
 import type { TestimonialPatch } from '@joba/paula-diniz-studio-sdk';
