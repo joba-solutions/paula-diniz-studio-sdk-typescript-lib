@@ -32,6 +32,15 @@ describe('testimonialSchema', () => {
     expect(() => testimonialSchema.parse(malformed)).toThrow(ZodError);
   });
 
+  it('requires the work id list', () => {
+    const { workIds: _workIds, ...malformed } = testimonialDocument;
+
+    expect(() => testimonialSchema.parse(malformed)).toThrow(ZodError);
+    expect(() => testimonialSchema.parse({ ...testimonialDocument, workIds: null })).toThrow(
+      ZodError,
+    );
+  });
+
   it('rejects a negative sort order', () => {
     const malformed = { ...testimonialDocument, sortOrder: -1 };
 
@@ -86,11 +95,35 @@ describe('createTestimonialSchema', () => {
         en: 'Testimonial text.',
       },
       photoMediaId: '01JX8Z5K4M6Q2R7T9V1W3Y5A7M',
-      workId: '01JX8Z5K4M6Q2R7T9V1W3Y5A7B',
+      workIds: ['01JX8Z5K4M6Q2R7T9V1W3Y5A7B', '01JX8Z5K4M6Q2R7T9V1W3Y5A7C'],
       sortOrder: 1,
     };
 
     expect(createTestimonialSchema.parse(draft)).toEqual(draft);
+  });
+
+  it('accepts an empty work id list', () => {
+    expect(createTestimonialSchema.parse({ workIds: [] })).toEqual({ workIds: [] });
+  });
+
+  it('rejects a null work id list', () => {
+    expect(() => createTestimonialSchema.parse({ workIds: null })).toThrow(ZodError);
+  });
+
+  it('rejects a work id that is not a string', () => {
+    expect(() => createTestimonialSchema.parse({ workIds: [1] })).toThrow(ZodError);
+  });
+
+  it('leaves repeated work ids to the API', () => {
+    const workIds = ['01JX8Z5K4M6Q2R7T9V1W3Y5A7B', '01JX8Z5K4M6Q2R7T9V1W3Y5A7B'];
+
+    expect(createTestimonialSchema.parse({ workIds })).toEqual({ workIds });
+  });
+
+  it('rejects the legacy workId field', () => {
+    expect(() => createTestimonialSchema.parse({ workId: '01JX8Z5K4M6Q2R7T9V1W3Y5A7B' })).toThrow(
+      ZodError,
+    );
   });
 
   it('rejects a server-owned field', () => {
@@ -132,21 +165,45 @@ describe('testimonialPatchSchema', () => {
     const patch = testimonialPatchSchema.parse({ version: 2, photoMediaId: null });
 
     expect(patch).toHaveProperty('photoMediaId', null);
-    expect(patch).not.toHaveProperty('workId');
+    expect(patch).not.toHaveProperty('workIds');
   });
 
-  it('accepts an explicit null on every clearable field', () => {
-    const clearable = { version: 2, photoMediaId: null, workId: null };
+  it('replaces the work id list with an array and clears it with an empty array', () => {
+    const replaced = testimonialPatchSchema.parse({
+      version: 2,
+      workIds: ['01JX8Z5K4M6Q2R7T9V1W3Y5A7B', '01JX8Z5K4M6Q2R7T9V1W3Y5A7C'],
+    });
+    const cleared = testimonialPatchSchema.parse({ version: 2, workIds: [] });
 
-    expect(testimonialPatchSchema.parse(clearable)).toEqual(clearable);
+    expect(replaced).toHaveProperty('workIds', [
+      '01JX8Z5K4M6Q2R7T9V1W3Y5A7B',
+      '01JX8Z5K4M6Q2R7T9V1W3Y5A7C',
+    ]);
+    expect(cleared).toHaveProperty('workIds', []);
   });
 
   it('rejects an explicit null on a field that cannot be cleared', () => {
-    const fields = ['published', 'author', 'location', 'quote', 'sortOrder'];
+    const fields = ['published', 'author', 'location', 'quote', 'workIds', 'sortOrder'];
 
     for (const field of fields) {
       expect(() => testimonialPatchSchema.parse({ version: 2, [field]: null })).toThrow(ZodError);
     }
+  });
+
+  it('rejects a work id that is not a string and the legacy workId field', () => {
+    expect(() => testimonialPatchSchema.parse({ version: 2, workIds: [1] })).toThrow(ZodError);
+    expect(() =>
+      testimonialPatchSchema.parse({ version: 2, workId: '01JX8Z5K4M6Q2R7T9V1W3Y5A7B' }),
+    ).toThrow(ZodError);
+  });
+
+  it('leaves repeated work ids to the API', () => {
+    const patch = {
+      version: 2,
+      workIds: ['01JX8Z5K4M6Q2R7T9V1W3Y5A7B', '01JX8Z5K4M6Q2R7T9V1W3Y5A7B'],
+    };
+
+    expect(testimonialPatchSchema.parse(patch)).toEqual(patch);
   });
 
   it('accepts the version, publish state, fields and ids', () => {
@@ -157,7 +214,7 @@ describe('testimonialPatchSchema', () => {
       location: { ptBR: 'São Paulo, Brasil', en: 'São Paulo, Brazil' },
       quote: { ptBR: 'Texto do depoimento.', en: 'Testimonial text.' },
       photoMediaId: '01JX8Z5K4M6Q2R7T9V1W3Y5A7M',
-      workId: '01JX8Z5K4M6Q2R7T9V1W3Y5A7B',
+      workIds: ['01JX8Z5K4M6Q2R7T9V1W3Y5A7B'],
       sortOrder: 0,
     };
 
